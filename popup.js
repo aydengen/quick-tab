@@ -3,15 +3,13 @@
 const showNonInjectableCheckbox = document.getElementById('showNonInjectable');
 const stickyModeCheckbox = document.getElementById('stickyMode');
 const tabCountOptions = document.querySelectorAll('input[name="tabCount"]');
-const enablePreviewsHint = document.getElementById('enable-previews-hint');
 
 // Load saved settings
-chrome.storage.local.get(['showNonInjectableTabs', 'stickyMode', 'tabCount', 'tabPreviewConsent'], (result) => {
+chrome.storage.local.get(['showNonInjectableTabs', 'stickyMode', 'tabCount'], (result) => {
   showNonInjectableCheckbox.checked = result.showNonInjectableTabs || false;
   stickyModeCheckbox.checked = result.stickyMode || false;
   const savedTabCount = [...tabCountOptions].find((option) => Number(option.value) === result.tabCount);
   if (savedTabCount) savedTabCount.checked = true;
-  enablePreviewsHint.hidden = result.tabPreviewConsent === true;
 });
 
 // Save on change

@@ -5,8 +5,6 @@ const DEFAULT_TAB_COUNT = 8;
 const TAB_COUNT_PRESETS = [6, DEFAULT_TAB_COUNT, 12];
 const MAX_STORED_TABS = 20;
 const STORAGE_KEY = 'lastTabs';
-const ONBOARDING_URL = chrome.runtime.getURL('onboarding.html');
-const PRACTICE_URL = chrome.runtime.getURL('practice.html');
 
 const NON_INJECTABLE_PREFIXES = [
   'chrome://',
@@ -83,11 +81,6 @@ function withTabList(fn) {
 async function getTabList() {
   await storageQueue;
   return readTabList();
-}
-
-async function hasTabPreviewConsent() {
-  const { tabPreviewConsent } = await chrome.storage.local.get('tabPreviewConsent');
-  return tabPreviewConsent === true;
 }
 
 // ========== 标签列表管理 ==========
@@ -168,19 +161,13 @@ async function updateTabInfo(tabId, changeInfo, tab) {
 
 // ========== 事件监听 ==========
 
-chrome.runtime.onInstalled.addListener(({ reason }) => {
-  if (reason === 'install') {
-    chrome.tabs.create({ url: ONBOARDING_URL }).catch(console.error);
-  }
-});
-
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
-  if (await hasTabPreviewConsent()) await recordTabActivation(activeInfo.tabId);
+  await recordTabActivation(activeInfo.tabId);
 });
 
 // 切换窗口时 onActivated 不会触发，需单独记录
 chrome.windows.onFocusChanged.addListener(async (windowId) => {
-  if (windowId === chrome.windows.WINDOW_ID_NONE || !(await hasTabPreviewConsent())) return;
+  if (windowId === chrome.windows.WINDOW_ID_NONE) return;
   try {
     const [tab] = await chrome.tabs.query({ active: true, windowId });
     if (tab) await recordTabActivation(tab.id);
@@ -190,18 +177,16 @@ chrome.windows.onFocusChanged.addListener(async (windowId) => {
 });
 
 chrome.tabs.onRemoved.addListener(async (tabId) => {
-  if (!(await hasTabPreviewConsent())) return;
   deleteThumb(tabId);
   await removeTab(tabId);
 });
 
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
-  if (await hasTabPreviewConsent()) await updateTabInfo(tabId, changeInfo, tab);
+  await updateTabInfo(tabId, changeInfo, tab);
 });
 
 // 预渲染等场景下标签 ID 会被替换
 chrome.tabs.onReplaced.addListener(async (addedTabId, removedTabId) => {
-  if (!(await hasTabPreviewConsent())) return;
   deleteThumb(removedTabId);
   let tab;
   try {
@@ -377,62 +362,11 @@ function shortcutUsesAlt(shortcut) {
     shortcut.split('+').some((key) => /(^|[^a-z])alt$/i.test(key.trim()));
 }
 
-function practiceUrl(guideId) {
-  return `${PRACTICE_URL}?guide=${guideId}`;
-}
-
-function isPracticeTab(tab) {
-  return tab?.url?.startsWith(`${PRACTICE_URL}?guide=`);
-}
-
-async function getPracticeGuide(tab) {
-  const guideId = Number(new URL(tab.url).searchParams.get('guide'));
-  if (!Number.isInteger(guideId) || tab.url !== practiceUrl(guideId)) return null;
-  const guide = await chrome.tabs.get(guideId).catch(() => null);
-  return guide?.url === ONBOARDING_URL && guide.windowId === tab.windowId ? guide : null;
-}
-
-async function openPractice(guide) {
-  const url = practiceUrl(guide.id);
-  const tabs = await chrome.tabs.query({ windowId: guide.windowId });
-  const practice = tabs.find((tab) => tab.url === url || tab.pendingUrl === url);
-  if (practice) await chrome.tabs.update(practice.id, { active: true });
-  else await chrome.tabs.create({ windowId: guide.windowId, url, openerTabId: guide.id });
-}
-
-async function closePractice(guide) {
-  const tabs = await chrome.tabs.query({ windowId: guide.windowId });
-  const url = practiceUrl(guide.id);
-  const ids = tabs.filter((tab) => tab.url === url || tab.pendingUrl === url).map((tab) => tab.id);
-  if (ids.length) await chrome.tabs.remove(ids);
-}
-
-async function getOnboardingControls() {
-  const [shortcut, { stickyMode }] = await Promise.all([
-    getPanelShortcut(),
-    chrome.storage.local.get('stickyMode')
-  ]);
-  return { shortcut, releaseAlt: shortcutUsesAlt(shortcut) && !stickyMode };
-}
-
-async function showOnboarding(windowId) {
-  const [guide] = await chrome.tabs.query({ windowId, url: ONBOARDING_URL });
-  if (guide) await chrome.tabs.update(guide.id, { active: true });
-  else await chrome.tabs.create({ windowId, url: ONBOARDING_URL });
-}
-
 // content.js 通过 manifest 注入；安装/更新前已打开的页面没有它，按快捷键时补注入
 async function openPanel(tab) {
-  const practice = isPracticeTab(tab);
-  if (!practice && !isInjectableUrl(tab.url)) return false;
+  if (!isInjectableUrl(tab.url)) return false;
 
   const altShortcut = shortcutUsesAlt(await getPanelShortcut());
-  if (practice) {
-    if (!(await getPracticeGuide(tab))) return false;
-    await chrome.runtime.sendMessage({ action: 'togglePracticePanel', tabId: tab.id, altShortcut });
-    return true;
-  }
-
   const message = { action: 'togglePanel', altShortcut };
   try {
     await chrome.tabs.sendMessage(tab.id, message);
@@ -481,11 +415,6 @@ chrome.commands.onCommand.addListener(async (command, commandTab) => {
       (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
     if (!tab) return;
 
-    if (!(await hasTabPreviewConsent())) {
-      if (tab.url !== ONBOARDING_URL) await showOnboarding(tab.windowId);
-      return;
-    }
-
     if (!(await openPanel(tab))) {
       await switchToPreviousTab(tab);
     }
@@ -516,15 +445,6 @@ async function withPreviews(entries) {
 }
 
 async function buildPanelData(senderTab, includeCss, capture) {
-  if (!(await hasTabPreviewConsent())) return { tabs: [] };
-
-  if (isPracticeTab(senderTab)) {
-    const guide = await getPracticeGuide(senderTab);
-    const tabs = [{ id: senderTab.id, title: 'Practice tab', current: true }];
-    if (guide) tabs.push({ id: guide.id, title: 'QuickTab guide' });
-    return { tabs, css: includeCss ? await getPanelCss() : null };
-  }
-
   if (senderTab && capture) await refreshCurrentThumb(senderTab).catch(() => {});
   const [tabs, { showNonInjectableTabs, tabCount }, css] = await Promise.all([
     getTabList(),
@@ -548,44 +468,7 @@ async function buildPanelData(senderTab, includeCss, capture) {
   return { tabs: await withPreviews(list), css };
 }
 
-async function switchFromPanel(senderTab, tabId) {
-  if (!(await hasTabPreviewConsent())) return;
-
-  if (!isPracticeTab(senderTab)) {
-    await activateTab(tabId);
-    return;
-  }
-
-  const guide = await getPracticeGuide(senderTab);
-  if (!guide || tabId !== guide.id) return;
-  await activateTab(guide.id);
-  await chrome.runtime.sendMessage({ action: 'onboardingComplete', tabId: guide.id }).catch(() => {});
-  await chrome.tabs.remove(senderTab.id);
-}
-
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (sender.tab && (sender.url === ONBOARDING_URL || isPracticeTab(sender.tab))) {
-    let result;
-    if (message.action === 'getOnboardingControls') result = getOnboardingControls();
-    if (message.action === 'openShortcutSettings') {
-      result = chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
-    }
-    if (sender.url === ONBOARDING_URL) {
-      if (message.action === 'startPractice') {
-        result = hasTabPreviewConsent().then((allowed) => {
-          if (!allowed) throw new Error('Tab previews are not enabled.');
-          return openPractice(sender.tab);
-        });
-      }
-      if (message.action === 'skipPractice') result = closePractice(sender.tab);
-      if (message.action === 'closeOnboarding') result = chrome.tabs.remove(sender.tab.id);
-    }
-    if (result) {
-      result.then((data) => sendResponse({ data }), (error) => sendResponse({ error: error.message }));
-      return true;
-    }
-  }
-
   if (message.action === 'getTabList') {
     buildPanelData(sender.tab, Boolean(message.includeCss), message.capture !== false)
       .then(sendResponse)
@@ -599,7 +482,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.action === 'switchToTab') {
-    switchFromPanel(sender.tab, message.tabId)
+    activateTab(message.tabId)
       .then(() => sendResponse({ success: true }))
       .catch((error) => sendResponse({ success: false, error: error.message }));
     return true;

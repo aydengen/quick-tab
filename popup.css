@@ -183,41 +183,12 @@ label.quicktab-option {
   font-size: 13px;
 }
 
-.quicktab-privacy p + p {
-  margin-top: 6px;
-}
-
 .quicktab-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
   margin-top: 10px;
-}
-
-.quicktab-guide {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-height: 36px;
-  padding: 8px 12px;
-  border-radius: var(--radius);
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-  text-decoration: none;
-  transition: background-color 120ms;
-}
-
-.quicktab-guide:hover {
-  background: #333;
-}
-
-.quicktab-guide:active {
-  background: #000;
 }
 
 .quicktab-github {
@@ -253,9 +224,5 @@ label.quicktab-option {
     color: HighlightText;
     background: Highlight;
     forced-color-adjust: none;
-  }
-
-  .quicktab-guide {
-    outline: 1px solid LinkText;
   }
 }
