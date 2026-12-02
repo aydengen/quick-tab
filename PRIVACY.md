@@ -1,6 +1,6 @@
 # QuickTab 隐私政策 / Privacy Policy
 
-最后更新 / Last updated: 2026-11-27
+最后更新 / Last updated: 2026-12-02
 
 ## 中文
 
@@ -8,11 +8,9 @@ QuickTab 是一个 Chrome 标签页切换扩展。它仅在你的设备上处理
 
 **扩展在你的电脑上处理哪些数据**
 
-- 你选择允许本地预览后，QuickTab 会记录最近使用的标签页标题、网址和网站图标，用来在切换面板中列出这些标签页。
-- 在你浏览时，QuickTab 会自动截取当前可见网页并缩小为缩略图，仅用于切换面板预览。授权前不记录最近标签页，也不截图。
+- QuickTab 会记录最近使用的标签页标题、网址和网站图标，用来在切换面板中列出这些标签页。
+- 在你浏览时，QuickTab 会自动截取当前可见网页并缩小为缩略图，仅用于切换面板预览。
 - 扩展设置（例如 Sticky 模式）。
-
-没有本地预览授权提示的旧版本会在你浏览时开始记录最近标签页并生成缩略图。这些信息也仅保存在你的设备上。
 
 **数据存在哪里**
 
@@ -44,11 +42,9 @@ QuickTab is a tab switcher extension for Chrome. It handles user data only on yo
 
 **What the extension handles on your computer**
 
-- After you allow local previews, QuickTab remembers titles, URLs, and icons of recently used tabs to list them in the switcher.
-- As you browse, QuickTab automatically captures visible web tabs and reduces the screenshots to thumbnails solely for switcher previews. It does not track recent tabs or take screenshots before you allow local previews.
+- QuickTab remembers titles, URLs, and icons of recently used tabs to list them in the switcher.
+- As you browse, QuickTab automatically captures visible web tabs and reduces the screenshots to thumbnails solely for switcher previews.
 - Your extension settings (for example, Sticky mode).
-
-Older versions without the local previews prompt start tracking recent tabs and making thumbnails as you browse. They store the same information only on your device.
 
 **Where it is stored**
 

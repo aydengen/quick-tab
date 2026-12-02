@@ -98,7 +98,6 @@ Alt+Q → chrome.commands → background 发消息到 content（旧页面未注�
 
 - **不可注入页面**: `chrome://`, `edge://`, `about:`, Chrome Web Store 页面
 - **存储类型**: `chrome.storage.session`（非持久化，隐私优先）
-- **本地预览授权**: 用户在引导页明确允许后，才开始记录最近标签页并截取缩略图；未授权时按快捷键会打开引导页。
 - **面板布局**: 实际显示 8 个或更少时用一行，超过 8 个时均分成两行
 - **权限**: `tabs`、`storage`、`scripting`、`favicon`（读 `_favicon` 图标缓存），host `<all_urls>`（`captureVisibleTab` 截缩略图必需；content script 本就匹配所有网站，安装提示不变）
 - **快捷键**: 通过 `chrome.commands` API 处理，用户可在 `chrome://extensions/shortcuts` 自定义，连续按快捷键可循环切换
