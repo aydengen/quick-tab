@@ -470,10 +470,13 @@
     }
   }
 
-  // 字母键优先按字符匹配（兼容非 QWERTY 布局），按住 Alt 等产生非拉丁字符时按物理键位
+  // 字母与逗号/句号优先按字符匹配（兼容 AZERTY 等非 QWERTY 布局），按住 Alt 等产生非字符时按物理键位
+  const SHORTCUT_KEY_CHARS = { Comma: ',', Period: '.' };
   function isShortcutKey(e) {
     const letter = /^Key([A-Z])$/.exec(shortcutCode)?.[1];
     if (letter && /^[a-z]$/i.test(e.key)) return e.key.toUpperCase() === letter;
+    const char = SHORTCUT_KEY_CHARS[shortcutCode];
+    if (char && !e.altKey && !e.shiftKey) return e.key === char;
     return e.code === shortcutCode;
   }
 
