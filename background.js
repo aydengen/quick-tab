@@ -362,12 +362,35 @@ function shortcutUsesAlt(shortcut) {
     shortcut.split('+').some((key) => /(^|[^a-z])alt$/i.test(key.trim()));
 }
 
+const SHORTCUT_KEY_CODES = {
+  ',': 'Comma', comma: 'Comma',
+  '.': 'Period', period: 'Period',
+  space: 'Space', home: 'Home', end: 'End', insert: 'Insert', delete: 'Delete',
+  pageup: 'PageUp', pagedown: 'PageDown',
+  '↑': 'ArrowUp', up: 'ArrowUp', uparrow: 'ArrowUp',
+  '↓': 'ArrowDown', down: 'ArrowDown', downarrow: 'ArrowDown',
+  '←': 'ArrowLeft', left: 'ArrowLeft', leftarrow: 'ArrowLeft',
+  '→': 'ArrowRight', right: 'ArrowRight', rightarrow: 'ArrowRight'
+};
+
+// 快捷键主键对应的 KeyboardEvent.code，如 "⌥W"（macOS）/ "Alt+W" → KeyW；常驻面板里单按该键即可循环
+function shortcutKeyCode(shortcut) {
+  const key = shortcut.replace(/[⌘⌥⇧⌃]/g, '+').split('+').map((part) => part.trim()).filter(Boolean).pop() || '';
+  if (/^[a-z]$/i.test(key)) return `Key${key.toUpperCase()}`;
+  if (/^[0-9]$/.test(key)) return `Digit${key}`;
+  return SHORTCUT_KEY_CODES[key.toLowerCase().replace(/\s+/g, '')] || null;
+}
+
 // content.js 通过 manifest 注入；安装/更新前已打开的页面没有它，按快捷键时补注入
 async function openPanel(tab) {
   if (!isInjectableUrl(tab.url)) return false;
 
-  const altShortcut = shortcutUsesAlt(await getPanelShortcut());
-  const message = { action: 'togglePanel', altShortcut };
+  const shortcut = await getPanelShortcut();
+  const message = {
+    action: 'togglePanel',
+    altShortcut: shortcutUsesAlt(shortcut),
+    shortcutCode: shortcutKeyCode(shortcut)
+  };
   try {
     await chrome.tabs.sendMessage(tab.id, message);
     return true;
