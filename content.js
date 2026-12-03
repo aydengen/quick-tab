@@ -450,9 +450,10 @@
     }
 
     const isQ = /^[a-z]$/i.test(e.key) ? key === 'q' : e.code === 'KeyQ';
-    if (isQ && e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    // Alt+Q 由 chrome.commands 处理；面板打开后 Q / Shift+Q 不按 Alt 也能前进 / 后退
+    if (isQ && (!e.altKey || e.shiftKey) && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
-      cycleShortcutSelection(-1);
+      cycleShortcutSelection(e.shiftKey ? -1 : 1);
     } else if (e.key === 'Tab') {
       e.preventDefault();
       cycleSelection(e.shiftKey ? -1 : 1);
