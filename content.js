@@ -454,13 +454,13 @@
     if (e.key === 'Tab') {
       e.preventDefault();
       cycleSelection(e.shiftKey ? -1 : 1);
-    } else if (!e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       cycleSelection(e.key === 'ArrowDown' ? 1 : -1, true);
-    } else if (!e.altKey && e.key === 'ArrowRight') {
+    } else if (e.key === 'ArrowRight') {
       e.preventDefault();
       cycleSelection(1);
-    } else if (!e.altKey && e.key === 'ArrowLeft') {
+    } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
       cycleSelection(-1);
     } else if (isShortcutKey(e) && (!e.altKey || e.shiftKey) && !e.ctrlKey && !e.metaKey) {
