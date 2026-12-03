@@ -23,6 +23,8 @@
   let panelOpenReported = false;
   let stickyMode = false;
   let altShortcutOpen = true;
+  // 面板快捷键主键的 KeyboardEvent.code（用户可改，如 Alt+W → KeyW）
+  let shortcutCode = 'KeyQ';
   let panelRequestId = 0;
   let pendingShortcutOffset = 0;
   // 页面实际观察到的 Alt 状态：true / false / null（未知，如刚注入或失焦后）
@@ -449,23 +451,39 @@
       return;
     }
 
-    const isQ = /^[a-z]$/i.test(e.key) ? key === 'q' : e.code === 'KeyQ';
-    if (isQ && e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey) {
-      e.preventDefault();
-      cycleShortcutSelection(-1);
-    } else if (e.key === 'Tab') {
+    if (e.key === 'Tab') {
       e.preventDefault();
       cycleSelection(e.shiftKey ? -1 : 1);
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       cycleSelection(e.key === 'ArrowDown' ? 1 : -1, true);
-    } else if (e.key === 'ArrowRight' || key === 'j') {
+    } else if (e.key === 'ArrowRight') {
       e.preventDefault();
       cycleSelection(1);
-    } else if (e.key === 'ArrowLeft' || key === 'k') {
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      cycleSelection(-1);
+    } else if (isShortcutKey(e) && (!e.altKey || e.shiftKey) && !e.ctrlKey && !e.metaKey) {
+      // 快捷键本身（如 Alt+Q）由 chrome.commands 处理；面板打开后单按主键 / Shift+主键即可前进 / 后退
+      e.preventDefault();
+      cycleShortcutSelection(e.shiftKey ? -1 : 1);
+    } else if (key === 'j') {
+      e.preventDefault();
+      cycleSelection(1);
+    } else if (key === 'k') {
       e.preventDefault();
       cycleSelection(-1);
     }
+  }
+
+  // 字母与逗号/句号优先按字符匹配（兼容 AZERTY 等非 QWERTY 布局），按住 Alt 等产生非字符时按物理键位
+  const SHORTCUT_KEY_CHARS = { Comma: ',', Period: '.' };
+  function isShortcutKey(e) {
+    const letter = /^Key([A-Z])$/.exec(shortcutCode)?.[1];
+    if (letter && /^[a-z]$/i.test(e.key)) return e.key.toUpperCase() === letter;
+    const char = SHORTCUT_KEY_CHARS[shortcutCode];
+    if (char && !e.altKey && !e.shiftKey) return e.key === char;
+    return e.code === shortcutCode;
   }
 
   // 松开 Alt 时自动切换（仅非 sticky 模式）
@@ -500,6 +518,7 @@
 
   function onMessage(message, _sender, sendResponse) {
     if (message.action === 'togglePanel') {
+      if ('shortcutCode' in message) shortcutCode = message.shortcutCode;
       showPanel(message.altShortcut !== false);
       sendResponse({ success: true });
     }

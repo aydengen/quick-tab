@@ -12,6 +12,14 @@ chrome.storage.local.get(['showNonInjectableTabs', 'stickyMode', 'tabCount'], (r
   if (savedTabCount) savedTabCount.checked = true;
 });
 
+// Show the panel shortcut's main key (e.g. Alt+W → W) in the sticky mode hint
+chrome.commands.getAll((commands) => {
+  const shortcut = commands.find((c) => c.name === 'toggle-panel')?.shortcut || '';
+  const key = shortcut.replace(/[⌘⌥⇧⌃]/g, '+').split('+').map((part) => part.trim()).filter(Boolean).pop();
+  if (!key) return;
+  for (const kbd of document.querySelectorAll('.quicktab-shortcut-key')) kbd.textContent = key;
+});
+
 // Save on change
 showNonInjectableCheckbox.addEventListener('change', () => {
   chrome.storage.local.set({ showNonInjectableTabs: showNonInjectableCheckbox.checked });
