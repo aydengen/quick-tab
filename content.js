@@ -451,20 +451,26 @@
       return;
     }
 
-    // 快捷键本身（如 Alt+Q）由 chrome.commands 处理；面板打开后单按主键 / Shift+主键即可前进 / 后退
-    if (isShortcutKey(e) && (!e.altKey || e.shiftKey) && !e.ctrlKey && !e.metaKey) {
-      e.preventDefault();
-      cycleShortcutSelection(e.shiftKey ? -1 : 1);
-    } else if (e.key === 'Tab') {
+    if (e.key === 'Tab') {
       e.preventDefault();
       cycleSelection(e.shiftKey ? -1 : 1);
-    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    } else if (!e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       e.preventDefault();
       cycleSelection(e.key === 'ArrowDown' ? 1 : -1, true);
-    } else if (e.key === 'ArrowRight' || key === 'j') {
+    } else if (!e.altKey && e.key === 'ArrowRight') {
       e.preventDefault();
       cycleSelection(1);
-    } else if (e.key === 'ArrowLeft' || key === 'k') {
+    } else if (!e.altKey && e.key === 'ArrowLeft') {
+      e.preventDefault();
+      cycleSelection(-1);
+    } else if (isShortcutKey(e) && (!e.altKey || e.shiftKey) && !e.ctrlKey && !e.metaKey) {
+      // 快捷键本身（如 Alt+Q）由 chrome.commands 处理；面板打开后单按主键 / Shift+主键即可前进 / 后退
+      e.preventDefault();
+      cycleShortcutSelection(e.shiftKey ? -1 : 1);
+    } else if (key === 'j') {
+      e.preventDefault();
+      cycleSelection(1);
+    } else if (key === 'k') {
       e.preventDefault();
       cycleSelection(-1);
     }
