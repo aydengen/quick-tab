@@ -313,10 +313,6 @@
     card.appendChild(meta);
 
     card.addEventListener('click', () => switchToTab(tab.id));
-    // 只响应真实的鼠标移动：面板弹出时光标恰好停在某张卡片上不改变选中项
-    card.addEventListener('mousemove', () => {
-      if (root.activeElement !== card) card.focus({ preventScroll: true });
-    });
     card.addEventListener('focus', () => card.setAttribute('aria-selected', 'true'));
     card.addEventListener('blur', () => card.setAttribute('aria-selected', 'false'));
 
